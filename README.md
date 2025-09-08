@@ -71,3 +71,74 @@ If you use PLIP in your research, please cite the following paper:
 ### Acknowledgements
 
 The internal API has been **copied** from FashionCLIP.
+
+## Quick start — environment & loading the pretrained model
+
+Follow these steps to create an isolated `venv`, install dependencies (including a safe numpy 1.x), and load the pretrained `vinid/plip` model.
+
+1. Create and activate a venv (macOS / zsh):
+
+```bash
+python3 -m venv venv
+source venv/bin/activate
+```
+
+2. Upgrade pip and install requirements (this project includes a `requirements.txt`):
+
+```bash
+pip install --upgrade pip
+# use numpy<2 to avoid incompatibilities with compiled extensions
+pip install "numpy<2"
+pip install -r requirements.txt
+pip install .
+```
+
+3. (Optional) If you use Jupyter, install an ipykernel for this venv so you can select it as a kernel:
+
+```bash
+pip install ipykernel
+python -m ipykernel install --user --name plip-venv --display-name "plip venv"
+```
+
+4. Load the pretrained model
+
+- Internal API (recommended for this repo):
+
+```python
+from plip.plip import PLIP
+import numpy as np
+
+# create PLIP instance (will download/load weights from HuggingFace if needed)
+plip = PLIP('vinid/plip')
+
+# encode images and texts
+# images: list[PIL.Image.Image] or list[str] (paths)
+# texts: list[str]
+image_embeddings = plip.encode_images(images, batch_size=32)
+text_embeddings = plip.encode_text(texts, batch_size=32)
+
+# normalize
+image_embeddings = image_embeddings / np.linalg.norm(image_embeddings, axis=-1, keepdims=True)
+text_embeddings = text_embeddings / np.linalg.norm(text_embeddings, axis=-1, keepdims=True)
+```
+
+- HuggingFace Transformers API (alternative):
+
+```python
+from transformers import CLIPModel, CLIPProcessor
+from PIL import Image
+
+model = CLIPModel.from_pretrained('vinid/plip')
+processor = CLIPProcessor.from_pretrained('vinid/plip')
+
+image = Image.open('images/image1.jpg')
+inputs = processor(text=["a photo of label 1"], images=image, return_tensors='pt', padding=True)
+outputs = model(**inputs)
+logits_per_image = outputs.logits_per_image
+probs = logits_per_image.softmax(dim=1)
+print(probs)
+```
+
+Notes:
+- Model files are cached by the HuggingFace hub (default: `~/.cache/huggingface/`). Use `du -sh ~/.cache/huggingface/hub` to see total size.
+- If you need to clear cache for a model, remove the model folder under `~/.cache/huggingface/hub/models--<owner>--<repo>` or use `rm -rf ~/.cache/huggingface/hub` to clear all cached models (backup first if needed).

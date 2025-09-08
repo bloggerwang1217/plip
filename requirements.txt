@@ -1,0 +1,6 @@
+numpy<2
+torch
+transformers
+datasets
+tqdm
+Pillow
